@@ -46,8 +46,9 @@ commits/archive state.
 ## Index
 
 Quick status check without scanning the whole file: as of the last update,
-every candidate is Processed or Rejected - nothing is Selected, To
-investigate, or Undecided. If that has changed, this line is stale; trust
+C52 and C53 are Undecided and every other candidate is Processed or
+Rejected - nothing is Selected or To investigate. If that has changed, this
+line is stale; trust
 `grep -c '\*\*Status\*\*: Selected'` over this paragraph.
 
 | Range | Source / theme | Landed in |
@@ -60,6 +61,7 @@ investigate, or Undecided. If that has changed, this line is stale; trust
 | C32-C37 | Agent platform governance (OpenAI-sourced, weaker sourcing - see group note) | v3.0, section 5 |
 | C38-C43 | Skills craft (secondhand + IBM video sources) | v2.2, section 2 (C40, C43 rejected) |
 | C44-C51 | Skills best practices, cross-vendor (official docs) | v2.2, section 2 |
+| C52-C53 | Findings from testing the v3.1 skill (own runs) | Undecided |
 
 Jump to any candidate with a direct search for its heading, e.g. `## C27.`.
 
@@ -1698,6 +1700,63 @@ already curated.
 matching this audit's own stated secondary objective. Corroborated
 independently by all three vendors researched, the strongest cross-vendor
 agreement of any candidate in this file.
+
+---
+
+## C52. Parallel execution option: size threshold and unattended behaviour
+
+- **Status**: Undecided
+- **Section**: AUDIT SEQUENCE preamble (parallel execution option) and ROLE
+  & CONSTRAINTS (the clarifying-question rule)
+- **Source**: the v3.1 skill tests of 2026-12-06 (five agent runs acting as
+  the skill, on this repository and on a Node project); see archive/Delta
+  v3.1 from v3.0.md
+- **Budget**: ~4 lines
+
+**Leak**: The option says to propose parallel execution "if the project is
+large enough" and "once, before you begin", but gives no size criterion, and
+the number of sections to read is only known after triage, which comes after
+"before you begin". Every tested run had to invent its own threshold. Separately,
+the role says to "ask one focused question at a time before proceeding", which
+has no defined behaviour when nobody can answer (a scheduled or sub-agent
+run): runs either stalled on the question or silently picked an interpretation.
+
+**Evaluate**: whether the prompt states a size signal for proposing the
+option that can be read from a file listing (for example a source-file count),
+and what an unattended run does instead of asking - state the assumption at
+the top of the output and continue, or stop.
+
+**Note**: the v3.1 skill supplies both rules in its run instructions
+(scripts/skill-src/head.md), roughly over fifty source files and "state the
+interpretation and continue"; the prompt text itself was not changed, so a
+pasted-in run still lacks them. C18 (Processed) introduced the option.
+
+---
+
+## C53. Section 1 verdicts: vocabulary and where they go
+
+- **Status**: Undecided
+- **Section**: AI Configuration Audit (section 1) and the FINAL OUTPUT FORMAT
+  / SPECULATIVE TOKEN ACCOUNTING guardrail
+- **Source**: the v3.1 skill tests of 2026-12-06 (every full run hit it)
+- **Budget**: ~4 lines
+
+**Leak**: Section 1 asks for a PRESENT, PARTIAL or MISSING verdict per check,
+while the closing guardrail says absent evidence is "UNKNOWN, not MISSING".
+For a check that cannot apply to the project (a dependency policy in a
+docs-only repository) or that needs evidence the auditor cannot see (git
+history, compaction behaviour), neither vocabulary fits, so runs improvised
+"MISSING (low relevance)", "N/A" or "UNKNOWN". The output format also has no
+slot for the per-check verdicts, so one run put them before the
+recommendations and others after them, which buries the ranked list or
+breaks its place as the main deliverable.
+
+**Evaluate**: whether section 1 should allow a fourth value for checks that
+do not apply (N/A) and say which of N/A, UNKNOWN and MISSING wins in each
+case; and whether the output format should name where the verdicts go.
+
+**Note**: the v3.1 skill fixes the placement only (verdicts after the
+recommendation dependencies, then the ledger); the vocabulary is untouched.
 
 ---
 
