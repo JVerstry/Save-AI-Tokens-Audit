@@ -41,16 +41,16 @@ generated skill (see archive/Delta v3.1 from v3.0.md); v3.2 adds eight blocks
 (see archive/Delta v3.2 from v3.1.md) without adding, removing or renumbering
 a section, so the "Processed" citations of v3.0 and v3.1 below still point at
 the right text and section numbers. Every candidate below is Processed or
-Rejected (C59 and six earlier ones). Do not add further
-content to v2.1.txt, v2.2.txt, v3.0.txt or v3.1.txt; all are closed and match
-their commits/archive state.
+Rejected (C59, C63 and six earlier ones), except C62 (Selected, not yet in the
+prompt). Do not add further content to v2.1.txt, v2.2.txt, v3.0.txt or
+v3.1.txt; all are closed and match their commits/archive state.
 
 ## Index
 
 Quick status check without scanning the whole file: as of the last update,
-every candidate is Processed or Rejected (C59 and six earlier ones),
-nothing is Undecided, Selected or To investigate.
-If that has changed, this line is stale; trust
+C62 is Selected (not yet in the prompt) and every other candidate is Processed
+or Rejected (C59, C63 and six earlier ones) - nothing is Undecided or To
+investigate. If that has changed, this line is stale; trust
 `grep -c '\*\*Status\*\*: Selected'` over this paragraph.
 
 | Range | Source / theme | Landed in |
@@ -66,6 +66,7 @@ If that has changed, this line is stale; trust
 | C52-C53 | Findings from testing the v3.1 skill (own runs) | v3.2, AUDIT SEQUENCE preamble, ROLE & CONSTRAINTS, section 1 |
 | C54-C56, C58 | Queue studies T7 (caching) and T2 (CI legibility) (vendor docs) | v3.2, sections 1, 15 and 19 |
 | C57, C60, C61 | Queue studies T1, T4, T6 (C57 after an evidence study; C60 after a tool-claim check; C61 N+1 only) | v3.2, sections 15 and 16 |
+| C62-C63 | Queue study T8 (agents that should be skills; premise only partly sourced) | C62 Selected, C63 merged into it; not in the prompt yet |
 | C59 | Queue study T3 (PR descriptions) | Rejected (correlational evidence only) |
 
 Jump to any candidate with a direct search for its heading, e.g. `## C27.`.
@@ -2194,6 +2195,86 @@ not opened and must not be cited without reading them. UNVERIFIED: the
 `nplusone` library was not checked; delete the name or verify before
 integration. The tails of the Django, Rails and SQLAlchemy pages were not
 read.
+
+---
+
+## C62. Agent definitions that need no subagent properties, or duplicate a skill
+
+- **Status**: Selected - decided 2026-12-06, with C63 folded in; wording is "review each agent definition for fit as a subagent", never "convert" (no vendor prefers skills over agents); not yet written into the prompt
+- **Section**: AGENT DELEGATION AND ORCHESTRATION AUDIT (new subsection after
+  "Least-privilege scoping of delegated agents")
+- **Source**: queue study T8 (2026-12-06), from the maintainer's lead that
+  converting agents into skills looks like good practice. Claude Code docs,
+  https://code.claude.com/docs/en/sub-agents (section on choosing between
+  subagents and the main conversation: reasons to use subagents; skills
+  suggested for workflows that run in the main context) and
+  https://code.claude.com/docs/en/skills (the context fork, agent and model
+  fields; the subagent skills field preloads skills, the inverse relation)
+- **Budget**: ~14 lines
+
+**Leak**: A subagent starts with no conversation history and spends tokens of
+its own. If its definition needs none of what a subagent provides, the spawn
+cost and the lost context buy nothing, and the same procedure as a skill would
+run in the main context. The sharper form is the same tool sequence written
+once as an agent and once as a skill: two copies drift apart, and their routing
+descriptions compete for the same requests.
+
+**Evaluate**: for each existing agent definition, whether it needs context
+isolation (verbose intermediate output the main session should not carry), its
+own tool restriction, a deliberately different model, or parallel execution;
+whether the restriction is real or the definition grants the full tool pool and
+merely behaves read-only; whether it also needs the conversation history, which
+a subagent never sees; if it needs none of the four, flag it as a skill
+candidate for review; if one exists, whether a skill with a forked context, or
+an agent that preloads a skill, would keep the isolation or model choice while
+leaving a single copy of the procedure; and whether an agent's step list
+repeats a skill's step list.
+
+**Note**: PREMISE CHECK: no vendor says to prefer skills over agents. The docs
+give conditions for each and no conversion advice, so the check must be framed
+as "review for fit", never "convert". Nothing found in the Anthropic skill
+overview and authoring best practices, the OpenAI migration cookbook (separate
+constructs, with a handoff-versus-tool rule about ownership) or the Gemini CLI
+subagent docs. The test is consistent with the docs but must name verbose
+output explicitly under isolation (the docs' first reason for subagents) and
+the negative criterion (work that needs the conversation history belongs in
+the main context). Narrower than the rejected C43: it applies only to agent
+definitions that already exist. Overlaps with "Least-privilege scoping of
+delegated agents" (how to scope an agent, not whether one is needed) and
+"Subagent definitions as versioned project assets" (C11): cross-reference, do
+not restate. An illustrative case from an audited project (a read-only analyst
+agent with the full tool pool and a declared cheaper model, whose tool sequence
+duplicates a skill) is a clear duplication case but not a clean conversion
+candidate, because of the declared model and arguable isolation. UNVERIFIED:
+the Claude Code pages were read through a summarising fetch tool; OpenAI's
+own skills guide and Gemini's skills docs were not read; whether an agent
+description costs more per session than a skill description was not found.
+
+---
+
+## C63. Single source of truth between agent definitions and skills
+
+- **Status**: Rejected - content merged into C62 (decided 2026-12-06)
+- **Section**: AGENT SKILLS AUDIT, "Skills architecture and extraction
+  opportunity" (the duplication-across-layers bullet)
+- **Source**: queue study T8 (2026-12-06). https://code.claude.com/docs/en/skills
+  (table comparing skills with subagents: context fork versus the subagent
+  skills field) and https://code.claude.com/docs/en/sub-agents (preloading
+  skills into subagents)
+- **Budget**: ~6 lines
+
+**Leak**: The duplication check names three layers (root configuration, skills,
+documentation) and leaves out agent definitions, which can carry the same
+procedure as a skill. One copy gets updated and the other silently goes stale,
+and either may fire on a given request.
+
+**Evaluate**: whether any agent definition repeats the steps, tool order or
+output template of a skill, and whether the procedure is kept in one place with
+the other artifact pointing to it.
+
+**Note**: small enough to fold into C62 if one candidate is preferred. Make no
+claim about which artifact should win: that depends on the isolation, tool,
+model and parallelism needs in C62.
 
 ---
 

@@ -31,6 +31,8 @@ existed).
 - `scripts/skill-src/` — the only hand-written inputs of the skill: `head.md`
   (frontmatter and run instructions) and `triggers.txt` (a display name and a
   "read when" condition per section).
+- `scripts/hooks/pre-commit` — the hook that blocks a commit when the skill is
+  stale (see "Keeping the skill in step with the prompt").
 
 ## Style for the audit prompt itself
 
@@ -87,3 +89,11 @@ removes or renumbers a section, the build fails until
 display name and a precise "read when" condition. The skill is not installed
 automatically: to use it, copy `skills/save-tokens-audit/` into
 `~/.claude/skills/` (it is user-invoked only, as `/save-tokens-audit`).
+
+A pre-commit hook enforces this: `scripts/hooks/pre-commit` runs
+`scripts/build-skill.sh --check` (about 5 seconds) whenever a commit touches
+the prompt, `skills/` or `scripts/skill-src/`, and refuses the commit if the
+skill is stale or if those files have unstaged changes. Enable it once per
+clone with `git config core.hooksPath scripts/hooks`; `git commit
+--no-verify` bypasses it. The installed copy in `~/.claude/skills/` is not
+checked: after regenerating, copy `skills/save-tokens-audit/` over it again.

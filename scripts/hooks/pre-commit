@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Pre-commit hook: keep the generated skill in step with the audit prompt.
+#
+# Runs only when the commit touches the prompt, the generated skill or the
+# skill's sources; any other commit passes at once. Then it
+#   1. runs scripts/build-skill.sh --check (about 5 seconds), and
+#   2. refuses if any of those files has unstaged changes, because the check
+#      reads the working tree: a regenerated but unstaged skill would pass it
+#      while a stale one is committed.
+#
+# Enable it once per clone:  git config core.hooksPath scripts/hooks
+# Bypass in an emergency:    git commit --no-verify
+
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+# --no-renames lists both sides of a move, so removing the root prompt file
+# (archiving it) counts as touching the prompt.
+relevant=0
+while IFS= read -r f; do
+  case "$f" in
+    "Save Tokens Audit v"*.txt | skills/* | scripts/skill-src/* | scripts/build-skill.sh)
+      relevant=1
+      break
+      ;;
+  esac
+done < <(git diff --cached --name-only --no-renames)
+
+[ "$relevant" = 1 ] || exit 0
+
+if ! scripts/build-skill.sh --check; then
+  echo "pre-commit: the skill is stale. Run scripts/build-skill.sh, stage skills/, and commit again." >&2
+  exit 1
+fi
+
+if ! git diff --quiet -- "Save Tokens Audit v"*.txt skills scripts/skill-src scripts/build-skill.sh; then
+  echo "pre-commit: the prompt, skill or skill sources have unstaged changes." >&2
+  echo "The check ran on the working tree, so stage them (git add) before committing." >&2
+  exit 1
+fi
