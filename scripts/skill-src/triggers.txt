@@ -1,0 +1,33 @@
+# One line per audit section: number | display name | read-when condition.
+# build-skill.sh fails if a section has no line here, or a line has no section,
+# so adding or removing a section in the prompt forces this file to be updated.
+# Do not use the pipe character inside a field.
+# Each condition names evidence that can be checked from the project's file
+# listing and configuration, so the decision needs no guesswork. Tested on a
+# docs-only repository and a Node project: vague conditions ("session history",
+# "running service", "beyond trivial scripts") left sections undecidable.
+1 | AI configuration | Always. A project with no AI configuration file is itself a finding (MISSING).
+2 | Agent skills | Always. If the project defines no skills, apply the extraction test to its repeated procedures.
+3 | Agent delegation and orchestration | Only if the project contains agent definitions, workflow or orchestration scripts, scheduled-agent definitions, or a documented parallel-session or worktree practice (for example .claude/agents/, agents/, a workflows folder). Session history alone does not count. Otherwise skip.
+4 | Agent architecture principles | Only if the project's own code calls an LLM API or runs an agent loop as part of its product (look for an LLM SDK import, a tool-calling loop or prompt templates). Shipping agent, skill or MCP-server files for others to use does not count. Otherwise skip.
+5 | Agent platform governance | Only if the project operates a deployed agent with its own identity, network access, memory or evaluation. Otherwise skip.
+6 | Technology stack | Only if the project has a package manifest, lockfile, pinned runtime or build configuration, or source code in a general-purpose language beyond a couple of helper scripts. Otherwise skip.
+7 | Architecture | Only if the project has application source code split across several modules, layers or components. One or two standalone scripts do not count. Otherwise skip.
+8 | Dependencies | Only if the project has a package manifest or lockfile. Otherwise skip.
+9 | Performance | Only if the project is an application, site or service with latency, throughput or resource use to measure (a server, a web page, a batch pipeline). Scripts, tools driven by one user and documentation repositories: skip.
+10 | Security | Always, scoped to the project's exposure (a docs-only repository needs little more than the secrets and AI-agent boundary checks).
+11 | Accessibility | Only if the project has a user interface (web pages, a desktop or mobile app). Otherwise skip.
+12 | Internationalisation | Only if the project has user-facing application text, such as interface strings or generated pages. Documentation alone does not count. Otherwise skip.
+13 | Data lifecycle | Only if the project stores or processes data at runtime (a database, files it writes, logs it keeps). Otherwise skip.
+14 | Data migration and seeding | Only if the project has a database schema or migrations, seed or fixture data, or committed datasets that code reads. Prose and Markdown tables do not count. Otherwise skip.
+15 | Build pipeline | Only if the project is built, packaged, linted or released through automation (CI configuration, hooks, build scripts). Otherwise skip.
+16 | Testing | Only if the project has executable code or an automated test suite. Otherwise skip.
+17 | Vendor and third-party resilience | Only if the project's own code calls external services at runtime (APIs, hosted models, update checks). Otherwise skip.
+18 | Observability | Only if the project is deployed or runs unattended in production (a service, a scheduled job, a hosted site), so logs, metrics or alerts matter. Local developer tools: skip.
+19 | Cost | Always (LLM usage is a cost of every AI-assisted project), plus runtime costs if the project is deployed.
+20 | Governance and maintainability | Always.
+21 | Technical debt | Always (read the backlog, TODO markers and known deferred work).
+22 | Deployment and recovery | Only if the project is deployed, or released to users through tagged releases, packages, installers or a hosted service. Distribution by cloning the repository alone: skip.
+23 | AI-specific risk | Always.
+24 | Context continuity and session architecture | Always.
+25 | SEO | Only if the project is a public web site. Otherwise skip.

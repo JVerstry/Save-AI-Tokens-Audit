@@ -1,0 +1,6 @@
+# The generated skill and the shell scripts must keep LF line endings on
+# Windows (core.autocrlf=true): scripts/build-skill.sh --check compares the
+# committed skill byte for byte with a fresh build, and bash cannot run a
+# script that has CRLF line endings.
+skills/** text eol=lf
+scripts/*.sh text eol=lf

@@ -3,9 +3,9 @@
 A living community document: the "Vibe Coding Resource Optimization Audit
 Prompt", plus the working notes used to grow it. This file exists because a
 project whose subject is good AI-configuration practice had none of its
-own — the gap was found and closed via a self-audit (see
-`work-in-progress/TopicCandidates.md`, "AI Configuration Audit" verdict:
-MISSING, before this file existed).
+own — the gap was found and closed via a self-audit (the audit's AI
+Configuration check came back MISSING for this repository, before this file
+existed).
 
 ## What's here
 
@@ -21,6 +21,16 @@ MISSING, before this file existed).
   landed in.
 - `scripts/new-version.sh` — clones the current version into a new one and
   bumps its header. See "Starting a new version" below.
+- `skills/save-tokens-audit/` — the audit as a Claude Code skill: `SKILL.md`
+  (role, sequence, a section index with "read when" conditions, output rules)
+  plus one file per audit section, so sections that do not apply to a project
+  are never loaded. **Generated** from the current prompt by
+  `scripts/build-skill.sh`; never edit these files by hand. The `.txt` prompt
+  stays the canonical, portable source (it works in any AI tool; the skill only
+  works where `SKILL.md` skills do).
+- `scripts/skill-src/` — the only hand-written inputs of the skill: `head.md`
+  (frontmatter and run instructions) and `triggers.txt` (a display name and a
+  "read when" condition per section).
 
 ## Style for the audit prompt itself
 
@@ -65,3 +75,15 @@ once: a version was edited in place after being committed, instead of being
 cloned forward, and needed a multi-file correction to fix). Follow the
 script's printed next steps for archiving the predecessor and updating
 TopicCandidates.md's `Processed` citations.
+
+## Keeping the skill in step with the prompt
+
+Whenever the current prompt file changes (a new version, or any edit to it),
+run `scripts/build-skill.sh` and commit the regenerated `skills/` files with
+it, so the skill's version always equals the prompt's. `scripts/build-skill.sh
+--check` exits non-zero if the committed skill is stale. If a version adds,
+removes or renumbers a section, the build fails until
+`scripts/skill-src/triggers.txt` has exactly one line per section: add the
+display name and a precise "read when" condition. The skill is not installed
+automatically: to use it, copy `skills/save-tokens-audit/` into
+`~/.claude/skills/` (it is user-invoked only, as `/save-tokens-audit`).

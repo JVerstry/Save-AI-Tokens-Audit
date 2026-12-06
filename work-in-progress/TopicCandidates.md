@@ -33,12 +33,15 @@ section (Agent Skills Audit) plus the parallel-execution preamble option,
 229 lines over v2.1. Both were committed and now live under archive/ - see
 archive/Delta v2.1 from v2.0.md and archive/Delta v2.2 from v2.1.md.
 
-Text is deliberately plain ASCII. Working file: Save Tokens Audit v3.0.txt,
-not yet committed (1847 lines, 25 sections) - sections 3-5 (Agent Delegation
-& Orchestration, Agent Architecture Principles, Agent Platform Governance)
-added over v2.2, all remaining candidates below now Processed or Rejected.
-Do not add further content to v2.1.txt or v2.2.txt; both are closed and
-match their commits/archive state.
+Text is deliberately plain ASCII. Working file: Save Tokens Audit v3.1.txt
+(1847 lines, 25 sections). v3.0 (committed, now archived) added sections 3-5
+(Agent Delegation & Orchestration, Agent Architecture Principles, Agent
+Platform Governance) over v2.2; v3.1 has the same text as v3.0 and adds the
+generated skill (see archive/Delta v3.1 from v3.0.md), so the "Processed"
+citations of v3.0 below still point at the right text and section numbers.
+All remaining candidates below are Processed or Rejected. Do not add further
+content to v2.1.txt, v2.2.txt or v3.0.txt; all are closed and match their
+commits/archive state.
 
 ## Index
 
