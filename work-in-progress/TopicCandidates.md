@@ -33,22 +33,24 @@ section (Agent Skills Audit) plus the parallel-execution preamble option,
 229 lines over v2.1. Both were committed and now live under archive/ - see
 archive/Delta v2.1 from v2.0.md and archive/Delta v2.2 from v2.1.md.
 
-Text is deliberately plain ASCII. Working file: Save Tokens Audit v3.1.txt
-(1847 lines, 25 sections). v3.0 (committed, now archived) added sections 3-5
+Text is deliberately plain ASCII. Working file: Save Tokens Audit v3.2.txt
+(1927 lines, 25 sections). v3.0 (committed, now archived) added sections 3-5
 (Agent Delegation & Orchestration, Agent Architecture Principles, Agent
 Platform Governance) over v2.2; v3.1 has the same text as v3.0 and adds the
-generated skill (see archive/Delta v3.1 from v3.0.md), so the "Processed"
-citations of v3.0 below still point at the right text and section numbers.
-All remaining candidates below are Processed or Rejected. Do not add further
-content to v2.1.txt, v2.2.txt or v3.0.txt; all are closed and match their
-commits/archive state.
+generated skill (see archive/Delta v3.1 from v3.0.md); v3.2 adds five blocks
+(see archive/Delta v3.2 from v3.1.md) without adding, removing or renumbering
+a section, so the "Processed" citations of v3.0 and v3.1 below still point at
+the right text and section numbers. The candidates below are Processed or
+Rejected, except C57, C59, C60 and C61 (To investigate). Do not add further
+content to v2.1.txt, v2.2.txt, v3.0.txt or v3.1.txt; all are closed and match
+their commits/archive state.
 
 ## Index
 
 Quick status check without scanning the whole file: as of the last update,
-C52 and C53 are Undecided and every other candidate is Processed or
-Rejected - nothing is Selected or To investigate. If that has changed, this
-line is stale; trust
+C57, C59, C60 and C61 are To investigate and every other candidate is
+Processed or Rejected - nothing is Selected or Undecided. If that has
+changed, this line is stale; trust
 `grep -c '\*\*Status\*\*: Selected'` over this paragraph.
 
 | Range | Source / theme | Landed in |
@@ -61,7 +63,9 @@ line is stale; trust
 | C32-C37 | Agent platform governance (OpenAI-sourced, weaker sourcing - see group note) | v3.0, section 5 |
 | C38-C43 | Skills craft (secondhand + IBM video sources) | v2.2, section 2 (C40, C43 rejected) |
 | C44-C51 | Skills best practices, cross-vendor (official docs) | v2.2, section 2 |
-| C52-C53 | Findings from testing the v3.1 skill (own runs) | Undecided |
+| C52-C53 | Findings from testing the v3.1 skill (own runs) | v3.2, AUDIT SEQUENCE preamble, ROLE & CONSTRAINTS, section 1 |
+| C54-C56, C58 | Queue studies T7 (caching) and T2 (CI legibility) (vendor docs) | v3.2, sections 1, 15 and 19 |
+| C57, C59-C61 | Queue studies T1, T3, T4, T6 (weak or partly unverified evidence) | To investigate |
 
 Jump to any candidate with a direct search for its heading, e.g. `## C27.`.
 
@@ -1705,7 +1709,7 @@ agreement of any candidate in this file.
 
 ## C52. Parallel execution option: size threshold and unattended behaviour
 
-- **Status**: Undecided
+- **Status**: Processed - written into Save Tokens Audit v3.2.txt (see archive/Delta v3.2 from v3.1.md), AUDIT SEQUENCE preamble and ROLE & CONSTRAINTS
 - **Section**: AUDIT SEQUENCE preamble (parallel execution option) and ROLE
   & CONSTRAINTS (the clarifying-question rule)
 - **Source**: the v3.1 skill tests of 2026-12-06 (five agent runs acting as
@@ -1735,7 +1739,7 @@ pasted-in run still lacks them. C18 (Processed) introduced the option.
 
 ## C53. Section 1 verdicts: vocabulary and where they go
 
-- **Status**: Undecided
+- **Status**: Processed - written into Save Tokens Audit v3.2.txt (see archive/Delta v3.2 from v3.1.md), section 1 and the closing token-accounting guardrail
 - **Section**: AI Configuration Audit (section 1) and the FINAL OUTPUT FORMAT
   / SPECULATIVE TOKEN ACCOUNTING guardrail
 - **Source**: the v3.1 skill tests of 2026-12-06 (every full run hit it)
@@ -1757,6 +1761,416 @@ case; and whether the output format should name where the verdicts go.
 
 **Note**: the v3.1 skill fixes the placement only (verdicts after the
 recommendation dependencies, then the ledger); the vocabulary is untouched.
+
+---
+
+## C54. Cache-friendly prompt and request design
+
+- **Status**: Processed - written into Save Tokens Audit v3.2.txt (see archive/Delta v3.2 from v3.1.md), section 1, Prompt cache design
+- **Section**: AI CONFIGURATION AUDIT, new subsection "Prompt cache design"
+  next to "Conversation lifecycle management"
+- **Source**: queue study T7 (2026-12-06). Anthropic API docs,
+  https://platform.claude.com/docs/en/build-with-claude/prompt-caching ;
+  Claude Code docs, https://code.claude.com/docs/en/prompt-caching.md ;
+  OpenAI docs, https://developers.openai.com/api/docs/guides/prompt-caching ;
+  Gemini docs, https://aistudio.google.com/docs/caching
+- **Budget**: ~14 lines
+
+**Leak**: All three vendors match an exact prefix, so one changed token early
+in a request makes everything after it miss the cache and be reprocessed at
+full input price. Anthropic documents the render order as tools, system, then
+messages, and warns that a breakpoint on a block that changes every request
+(a timestamp, arbitrary user input) writes a new entry each time and never
+hits. OpenAI says to put stable content first and dynamic content last, and
+lists changes to model, tools (names, descriptions, schemas, order),
+reasoning effort, output format or rewritten earlier turns as cache-breakers.
+Gemini says to keep timestamps, request IDs and the user question in the
+final message and tools and system instruction identical across calls.
+Claude Code's docs add that each model and, on most models, each effort level
+has its own cache, and that adding or removing tool definitions mid-session
+invalidates it. A project that injects dates or per-request IDs into the
+system prompt, reorders or regenerates tool lists, or puts volatile
+instructions ahead of stable ones pays full price for content that could have
+been read at a fraction of it.
+
+**Evaluate**: whether code or configuration that builds prompts puts volatile
+content (timestamp, request ID, user name, git status, retrieved snippets)
+before stable content (instructions, tool definitions, reference documents);
+whether the tool list is built deterministically and stays constant for a
+whole session or job; whether the model, effort or thinking setting, tool set
+and output format are fixed for the life of a conversation or batch or
+switched mid-task; whether the conversation is append-only or earlier turns
+are summarised or rewritten each time; whether the stable prefix reaches the
+vendor's minimum cacheable length (below it the request is silently processed
+uncached); for APIs with explicit breakpoints, whether each sits on the last
+block that is identical across requests; and whether the AI configuration
+tells agents which mid-session changes (model, effort, tools, MCP servers)
+cost a full re-read.
+
+**Note**: overlaps lightly with "Conversation lifecycle management" (which
+only mentions cache efficiency in passing) and with the deferred tool loading
+and file-size checks in the same section: those shrink the prefix, this keeps
+it identical. Phrase the prompt text vendor-neutrally; thresholds, model
+names and Claude Code version-gated facts change often and stay out of the
+audit text. The study found no primary source for a "caching saves up to
+24%" figure; vendors state per-token discounts only, and the saving depends
+on hit rate and prefix share. Treat any single percentage as unsupported.
+
+---
+
+## C55. Cache lifetime, request spacing and cost trade-off
+
+- **Status**: Processed - written into Save Tokens Audit v3.2.txt (see archive/Delta v3.2 from v3.1.md), section 19, Cost Audit
+- **Section**: COST AUDIT (one or two bullets), cross-referenced from
+  "Conversation lifecycle management" in AI CONFIGURATION AUDIT
+- **Source**: queue study T7 (2026-12-06). Anthropic API docs (prompt
+  caching); Claude Code docs, https://code.claude.com/docs/en/prompt-caching.md
+  and https://code.claude.com/docs/en/costs ; OpenAI docs (prompt caching);
+  Gemini docs (caching); URLs as in C54
+- **Budget**: ~8 lines
+
+**Leak**: Caches expire, and lifetime and write premium differ by vendor and
+setting, so a gap in requests silently turns cheap reads into full-price
+reprocessing. Anthropic: a short default lifetime refreshed at no extra cost
+on each hit, an optional longer one at a higher write price, lifetime counted
+from the start of the request, and batch guidance to write a shared prefix
+with the longer lifetime first. OpenAI documents lifetime options with write
+multipliers for newer models and an older retention setting with no write
+charge. Gemini implicit caching is best effort with no guarantee; explicit
+caching has a configurable lifetime. Claude Code's docs say the longer
+lifetime pays off for idle-then-resume sessions but costs more on short
+bursts, that sub-agents and workflows default to the short lifetime unless a
+separate setting changes it, and that scheduled loops and idle check-ins
+resend the full context each time. A project that never chooses a lifetime
+deliberately, runs the long one on bursty traffic, or polls at an interval
+just over the lifetime overpays either way.
+
+**Evaluate**: whether the cache lifetime is chosen per workload from the real
+gap between requests rather than left at the default, and why; whether
+scheduled or polling jobs, loops and background check-ins fire just beyond
+the lifetime or well inside it; whether batch or offline jobs with a shared
+prefix write it once before the rest are submitted; whether automated agents
+and sub-agents inherit a shorter lifetime than the main session and whether
+that was chosen; whether the cost model includes the write premium and read
+discount for the models in use instead of one flat input price.
+
+**Note**: complements the model-tier bullet in COST AUDIT (both are unit
+price levers) and the fan-out rule in the AUDIT SEQUENCE preamble. Numeric
+multipliers are vendor and model specific and moved during the study, so keep
+numbers out of the audit text: say only "write premium versus read discount,
+lifetime options". May be merged into C54 if one entry is preferred.
+
+---
+
+## C56. Cache measurement and fan-out prefix sharing
+
+- **Status**: Processed - written into Save Tokens Audit v3.2.txt (see archive/Delta v3.2 from v3.1.md), section 19, Cost Audit
+- **Section**: OBSERVABILITY AUDIT (measurement bullet) and AGENT DELEGATION
+  AND ORCHESTRATION AUDIT (fan-out bullet); alternatively one bullet group in
+  COST AUDIT
+- **Source**: queue study T7 (2026-12-06). Anthropic API docs (prompt
+  caching); Claude Code docs, https://code.claude.com/docs/en/prompt-caching.md
+  and https://code.claude.com/docs/en/workflows.md (section on prompt caching
+  in a fan-out); OpenAI docs (prompt caching); Gemini docs (caching)
+- **Budget**: ~9 lines
+
+**Leak**: Without measurement a project cannot tell whether caching works.
+Anthropic reports cache creation, cache read and plain input tokens per
+response and says that if the first two are both zero the prompt was not
+cached, with no error raised; OpenAI reports cached tokens in the usage
+details; Gemini reports a cached token count. Separately, Anthropic states a
+cache entry becomes available only after the first response begins, so
+parallel requests sent at once with the same prefix each pay the uncached
+price. Claude Code's workflow docs describe holding same-prefix agents until
+the first agent's response begins, and say agents share a cache only if
+model, effort, agent type, tools, output schema and working directory match;
+a spawned sub-agent has its own prefix, a fork inherits the parent's.
+Fan-outs whose agents differ in tools or settings, or launch simultaneously,
+multiply the uncached cost.
+
+**Evaluate**: whether the project records cache read and creation (or cached)
+token counts per request or session and tracks a hit ratio with an alert when
+reads fall; whether two zeros are treated as a finding; whether parallel
+agents or batch workers with a shared prefix start one request and let it
+begin responding before releasing siblings; whether sibling agents share the
+same model, effort, tools and system prompt, or small per-agent differences
+(a per-agent ID in the system prompt) prevent sharing; whether the choice
+between a sub-agent and a fork is made on cost grounds; and, if traffic goes
+through a gateway, whether cache markers and headers are forwarded.
+
+**Note**: overlaps with the fan-out rules in the AUDIT SEQUENCE preamble and
+the Delegation section; check whether OBSERVABILITY AUDIT already covers LLM
+usage metrics before integrating. Fork versus sub-agent and the stagger are
+Claude Code specifics: keep the audit text tool-neutral ("start one request,
+let it begin responding, then release siblings"). May be merged into C54 and
+C55 if budget is tight. The retrieval of the later part of the Anthropic page
+was by keyword search only, and one statement (cache entry available only
+after the first response begins) came through a summarising fetch tool:
+UNVERIFIED against the live page.
+
+---
+
+## C57. Characterization tests before refactoring
+
+- **Status**: To investigate - weak evidence (practice, not a measured effect); settle whether a pinning-before-refactor rule earns its lines
+- **Section**: TESTING AUDIT (new subsection between "Snapshot and approval
+  tests" and "Regression tests"); one cross-reference line in AI CONFIGURATION
+  AUDIT, Impact analysis; the untested-hot-spot question below could instead
+  sit in TECHNICAL DEBT AUDIT
+- **Source**: queue study T1 (2026-12-06). Feathers, "Characterization
+  Testing", https://michaelfeathers.silvrback.com/characterization-testing
+  (characterization tests describe what the code does rather than what is
+  correct; write a test with a placeholder, run it, record the actual output,
+  keep the test even if the behaviour looks like a bug); Anthropic, Common
+  workflows, "Refactor code" (keep the same behaviour, run tests, refactor in
+  small testable increments), https://code.claude.com/docs/en/common-workflows ;
+  Anthropic, Best practices, "Give Claude a check to run",
+  https://code.claude.com/docs/en/best-practices ; Dristi and Dwyer,
+  https://arxiv.org/abs/2602.15761 (LLM refactorings non-equivalent in 19-35%
+  of cases across six models and three datasets; about 21% of the
+  non-equivalent ones undetected by the existing test suites)
+- **Budget**: ~14 lines
+
+**Leak**: An agent asked to refactor code with weak or no tests cannot tell
+"same behaviour" from "looks the same". Regressions surface later, in review
+or production, and cost correction sessions. Behaviour the agent "fixes" in
+passing, such as a quirk a caller depends on, is silently lost. Tests written
+after the refactor from the new code encode the new behaviour instead of
+pinning the old one.
+
+**Evaluate**: whether a rule requires the agent, before an AI-assisted
+refactor, to run or first write tests that record the current outputs of the
+code it will touch (edge cases and apparent bugs included) and to commit them
+before changing production code; whether pinning tests are kept apart from
+specification tests and tagged for deletion or promotion once behaviour is
+decided; whether non-deterministic values are frozen or masked; whether
+approval or snapshot baselines for complex output are generated from the
+unmodified code; whether a pin failure means "stop and ask" rather than
+"update the baseline", consistent with the "tests are the spec" rule; whether
+the refactor runs in small increments with the pins run after each; and
+whether modules that are untested and frequently changed are listed so an
+agent knows to pin behaviour before touching them.
+
+**Note**: overlaps in part with "Snapshot and approval tests" (the tooling is
+there, the timing rule is not), "Pipeline repair behaviour" and Impact
+analysis (finds callers, does not pin behaviour). Distinct from Regression
+tests: that follows a bug, this precedes a change. Keep it as a short
+insertion. Evidence is weak: no primary source shows that skipping a pinning
+step causes rework. The cited sources are practice and guidance, and the one
+quantitative study covers single-shot LLM refactoring and does not test
+characterization tests as a remedy. UNVERIFIED: the book text of Working
+Effectively with Legacy Code (the "legacy code is code without tests"
+definition); the Feathers quotations came through a summarising fetch tool.
+
+---
+
+## C58. CI failure legibility to the agent
+
+- **Status**: Processed - written into Save Tokens Audit v3.2.txt (see archive/Delta v3.2 from v3.1.md), section 15, Build Pipeline Audit
+- **Section**: BUILD PIPELINE AUDIT (new subsection after "Feedback-loop
+  latency against agent tool timeouts"); possibly one cross-pointer in the
+  scope and context discipline text
+- **Source**: queue study T2 (2026-12-06). GitHub CLI manual: gh run view
+  (--log-failed, --job, --exit-status, --json), gh run watch (--compact,
+  --exit-status), gh pr checks (--json, --watch, --fail-fast), gh run list,
+  all under https://cli.github.com/manual/ ; GitHub Actions workflow commands
+  (error annotations, log grouping, job summary size limit),
+  https://docs.github.com/en/actions/reference/workflow-commands-for-github-actions ;
+  Checks API annotations,
+  https://docs.github.com/en/rest/checks/runs#list-check-run-annotations ;
+  Claude Code GitHub Actions doc, https://code.claude.com/docs/en/github-actions
+- **Budget**: ~14 lines
+
+**Leak**: When a CI run fails, the agent can act only on what it can
+retrieve. If CI output is unreadable to it (access limited to a browser UI,
+a token without Actions read scope, the real error buried in a multi-megabyte
+log), a human has to paste the log, a person round trip on every red build;
+or the agent pulls the whole log and spends context on passing lines. A
+pasted fragment also lacks step and job context, which leads to wrong
+diagnoses and extra correction cycles.
+
+**Evaluate**: whether the agent, with the credentials it actually has, can
+list recent runs for a branch, see which job and step failed and read only the
+failed-step log without a human; whether that retrieval path and the token
+scope it needs are documented in the AI configuration; whether CI emits
+errors compactly (annotations with file and line, a short failure summary in
+the job summary, grouped noisy sections) so the useful part is small and
+first; whether build and test steps print only failures at normal verbosity;
+whether there is a defined way to wait for a run (a watch command with a
+non-zero exit on failure) instead of polling by repeated calls; and whether a
+pull request failure is distinguishable from a flaky or infrastructure one.
+
+**Note**: extends the pre-commit gate paragraph, which only says CI catches
+failures later, and sits beside "Flakiness" and "Feedback-loop latency
+against agent tool timeouts" without duplicating them. Related to the point
+on verbose logs flooding the session, but this targets remote CI output the
+project controls. Apply only to projects with CI. Phrase it vendor-neutrally
+("the CI provider's CLI or API") with the GitHub commands as examples; other
+CI systems have equivalents, UNVERIFIED here. No Claude Code doc was found
+recommending `gh run view --log-failed`; that recommendation rests on the gh
+manual alone, and the claim that agents waste context on whole logs is an
+inference with no primary measurement. Annotation and summary limits on the
+workflow commands page should not be quoted as numbers in the prompt.
+
+---
+
+## C59. Pull request description discipline
+
+- **Status**: To investigate - evidence is correlational only; settle whether it earns lines beyond the changelog bullet
+- **Section**: GOVERNANCE AND MAINTAINABILITY AUDIT (a bullet next to the
+  changelog bullet); one clause in the BUILD PIPELINE AUDIT "Diff review gate
+  for AI-generated changes"
+- **Source**: queue study T3 (2026-12-06). Google Engineering Practices,
+  "Writing good CL descriptions",
+  https://google.github.io/eng-practices/review/developer/cl-descriptions.html ;
+  GitHub Docs, creating a pull request template and linking a pull request to
+  an issue, https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/creating-a-pull-request-template-for-your-repository
+  and https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue ;
+  Claude Code, Common workflows, "Create pull requests",
+  https://code.claude.com/docs/en/common-workflows ; Pirouzkhah, Wurzel
+  Goncalves and Bacchelli, "The Value of Effective Pull Request Description",
+  https://arxiv.org/abs/2602.14611
+- **Budget**: ~14 lines
+
+**Leak**: A pull request with no stated intent forces every reviewer, human or
+AI, to rebuild the purpose, the tested behaviour and the related issue from
+the diff. An AI reviewer pays in tokens on each pass, a human in review round
+trips. Google's guidance calls the description the permanent record of why a
+change was made, and terse entries ("Fix bug") leave later readers and agents
+without the rationale. The diff review gate can also only check "files
+outside the stated task scope" if a task scope was stated somewhere.
+
+**Evaluate**: whether the repository ships a pull request template that
+prompts for what and why, how it was tested, the linked issue and the kind of
+review wanted, and whether it is on the default branch (a GitHub template
+takes effect only once merged there); whether PRs link the issue they address
+with a closing keyword (these work only when the PR targets the default
+branch); whether the description is checked against the final diff before
+merge; whether, when an agent opens PRs, a committed instruction file or hook
+tells it to fill the template's sections instead of leaving a one-line body;
+and whether the squash-merge title and body come from the PR description.
+
+**Note**: overlaps in part with the changelog bullet, "Commit message
+convention" and the "Diff review gate for AI-generated changes", but those
+cover the release artifact, the commit line and the post-hoc diff check; this
+covers the PR body as stated intent. Evidence for fewer review round trips is
+correlational and from human-reviewed projects only (the arXiv paper was read
+at abstract level; its venue is UNVERIFIED, and secondhand figures in search
+snippets were not opened). No primary evidence on token cost for AI
+reviewers. Anthropic's docs describe asking Claude to create or refine a PR
+but prescribe no format. Frame as common practice with supporting association
+evidence. GitHub-specific checks (template paths, closing keywords) need
+wording for GitLab and other hosts. Consider paraphrasing the "kind of
+feedback wanted" element as "what kind of review is wanted".
+
+---
+
+## C60. Schema-derived types and clients: generated, committed state verified
+
+- **Status**: To investigate - several tool claims unverified (sqlc diff exit code, Prisma committing advice, kysely-codegen --verify)
+- **Section**: BUILD PIPELINE AUDIT (new subsection next to "API contract
+  validation"); one cross-reference line in DATA MIGRATION & SEEDING AUDIT
+- **Source**: queue study T4 (2026-12-06). sqlc CI/CD guide,
+  https://docs.sqlc.dev/en/v1.31.1/howto/ci-cd.html and CLI reference (diff
+  compares generated files with the existing ones); openapi-typescript CLI,
+  https://openapi-ts.dev/cli (--check: generated types are up to date);
+  kysely-codegen README, https://github.com/RobinBlomberg/kysely-codegen
+  (--verify); Prisma, generating the client,
+  https://www.prisma.io/docs/orm/prisma-client/setup-and-configuration/generating-prisma-client
+  (run generate after schema changes, on postinstall or before the production
+  build); Prisma CLI reference, migrate diff --exit-code (exit code 2 when
+  changes are detected), https://www.prisma.io/docs/orm/reference/prisma-cli-reference ;
+  Drizzle, drizzle-kit check, https://orm.drizzle.team/docs/drizzle-kit-check ;
+  practitioner source: thoughtbot, "Keep autogenerated files synced",
+  https://thoughtbot.com/blog/keep-autogenerated-files-synced
+- **Budget**: ~16 lines
+
+**Leak**: Data-access types or clients written by hand, or generated once and
+left alone, drift from the real schema. The agent then reads stale types and
+guesses column or field names, and the error surfaces at runtime or in review.
+The reverse costs tokens too: a generated file that is hand-edited, or
+regenerated locally but never committed, makes the agent patch output the next
+regeneration overwrites. A generator that is verifiable in CI turns this into
+a cheap deterministic failure.
+
+**Evaluate**: whether data-access types (ORM client, query types, row types)
+come from the schema or migrations by a generator rather than by hand; whether
+one documented command regenerates them and is wired into install or build so
+a fresh checkout is never stale; if the output is committed, whether CI
+regenerates it and fails when it differs from the committed files, untracked
+new files included; if it is not committed, whether it is guaranteed to exist
+before typecheck and tests; whether the agent instructions say generated files
+are never edited by hand and name the command; whether a migration change gets
+regenerated types in the same change and the diff review gate flags one
+without the other; whether generated files are marked as such so the agent
+does not spend context reading or editing them; and whether CI checks that the
+schema definition and the migration history agree, and for conflicting
+migrations from parallel branches where the tool offers a check.
+
+**Note**: extends "API contract validation" (HTTP spec drift only) and the
+migrations checks, which stop short of derived types. Distinct from the
+derived navigation documents bullet in the code style and maintainability
+text, which is for orientation. Keep the prompt tool-neutral ("regenerate and
+fail on any difference"); check flags are per tool. Skip for projects with no
+database or no generator. UNVERIFIED: the "agent guesses names" part of the
+Leak is reasoning, not a sourced finding; whether `sqlc diff` sets a failing
+exit code; whether Prisma advises committing the generated client; what
+kysely-codegen --verify checks; whether openapi-generator itself has a drift
+check. The `git diff --exit-code` pattern rests on project workflows and a
+practitioner post, not vendor docs. The Drizzle check is described by the
+page for multi-developer branch conflicts; running it in CI is the study's
+inference.
+
+---
+
+## C61. Query-count and memory-growth detection (N+1 queries, memory leaks)
+
+- **Status**: To investigate - shrink to N+1 only, or reject; leak detection alone does not justify a candidate
+- **Section**: TESTING AUDIT (query-count check) with an optional clause under
+  OBSERVABILITY AUDIT or PERFORMANCE AUDIT
+- **Source**: queue study T6 (2026-12-06). Django, testing tools
+  (assertNumQueries), https://docs.djangoproject.com/en/stable/topics/testing/tools/
+  and QuerySet reference (select_related, prefetch_related); Rails guide,
+  Active Record Querying (N + 1 queries problem, strict_loading),
+  https://guides.rubyonrails.org/active_record_querying.html ; Bullet README,
+  https://github.com/flyerhzm/bullet ; SQLAlchemy relationship loading
+  (raiseload), https://docs.sqlalchemy.org/en/20/orm/queryguide/relationships.html ;
+  Node.js heap snapshot guide,
+  https://nodejs.org/en/learn/diagnostics/memory/using-heap-snapshot ; Python
+  tracemalloc, https://docs.python.org/3/library/tracemalloc.html
+- **Budget**: ~6 lines
+
+**Leak**: An N+1 query pattern (one query per row of a loaded list, because a
+related attribute is loaded lazily) is invisible on a small development
+dataset and passes functional tests, so it reaches production and is paid for
+in latency, database cost and a rework session to find it. Mainstream ORMs
+make lazy loading the default, and their documentation treats N+1 as the
+standard failure and ships a detection mechanism for it. A project with none
+pays twice: once to ship it, once to diagnose it.
+
+**Evaluate**: if the project uses an ORM, whether it can detect N+1 queries
+before production: query-count assertions in tests, an ORM mode that raises or
+logs on lazy loading, or a development-time detector; whether that check runs
+under the normal test command so the agent hits it unprompted. For long-running
+services only: whether memory growth is observable (a resource metric or a
+documented way to take heap snapshots), so a suspected leak is diagnosed by
+measurement.
+
+**Note**: scope verdict of the study: N+1 belongs in minimal form; memory
+leaks alone would not justify a candidate (a debugging technique, and only
+relevant to long-running processes), so the leak clause is optional and may be
+dropped or moved to the OBSERVABILITY AUDIT as a generic resource metric.
+Extends the measurement-first and quadratic-cost-curve checks, which are
+generic, and is distinct from the "Are global modules stateless?" check
+(state shared across requests). Conditional on the project using an ORM (N+1
+part) or running as a long-lived process (leak part). No claim is made that
+AI-written code produces N+1 or leaks more often than human code: no primary
+study was found, so that is anecdotal. Related papers surfaced by search
+(inefficiency of generated code, memory growth in LLM-built applications) were
+not opened and must not be cited without reading them. UNVERIFIED: the
+`nplusone` library was not checked; delete the name or verify before
+integration. The tails of the Django, Rails and SQLAlchemy pages were not
+read.
 
 ---
 

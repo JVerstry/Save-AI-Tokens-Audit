@@ -25,12 +25,19 @@ Contents of this section:
 - Referential rot
 - Context staleness on dependency upgrades
 - Conversation lifecycle management
+- Prompt cache design
 
 1. AI CONFIGURATION AUDIT
 --------------------------
 Locate and read any AI configuration files (CLAUDE.md, AGENTS.md, Cursor rules,
 Copilot instructions, or equivalent). Evaluate each of the following. Mark each
-as PRESENT, PARTIAL, or MISSING — do not summarise without a verdict.
+as PRESENT, PARTIAL, or MISSING — do not summarise without a verdict. Use N/A
+for a check that cannot apply to this project (a dependency policy in a
+project with no dependencies) and UNKNOWN for a check that needs evidence you
+cannot see (version-control history, how a tool compacts its context). A check
+you could examine and found nothing for is MISSING. Report the verdicts as a
+compact block after RECOMMENDATION DEPENDENCIES, so the ranked
+recommendations remain the main deliverable.
 
 This section has the highest token impact of any audit section. A weak AI
 configuration file forces the agent to re-derive context every session, make
@@ -270,3 +277,31 @@ Conversation lifecycle management:
   context limit is reached, and reduces prompt cache efficiency as the session
   grows. A rule defining when to end a session — not just what to put in it —
   is a direct token and quality safeguard.
+
+Prompt cache design:
+- Do the parts of the project that build prompts or requests — application
+  code, or an agent harness the project controls — place stable content
+  (instructions, tool definitions, reference documents) before volatile
+  content (a timestamp, a request or user identifier, a working-tree status,
+  retrieved snippets)? The major vendors' prompt caches match an exact
+  prefix, so one changed token early in a request makes everything after it
+  miss the cache and be reprocessed at full input price. Where the project
+  controls none of this, mark the check N/A for its own files and UNKNOWN for
+  what the tool does on its behalf.
+- Is the tool list built deterministically — stable names, descriptions,
+  schemas, and order — and held constant for the life of a session or job? Are
+  the model, the effort or reasoning setting, and the output format likewise
+  fixed, rather than switched mid-task? A change to any of these typically
+  invalidates the cached prefix, and the agent pays again to re-read what it
+  had already read.
+- Is the conversation append-only, or are earlier turns summarised, truncated,
+  or rewritten on every request? Rewriting history moves the prefix and
+  defeats the cache.
+- Is the stable prefix long enough to be cacheable at all? Vendors set a
+  minimum length below which a request is processed uncached without any
+  error, and some require explicit cache markers on the last block that is
+  identical across requests while others cache automatically. Does the
+  project know which applies to the models it uses?
+- Does the AI configuration say which mid-session actions — changing the
+  model or effort, adding or removing tool servers — cost a full re-read of
+  the context, so they are taken deliberately and at a session boundary?

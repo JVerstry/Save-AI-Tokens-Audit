@@ -10,6 +10,7 @@ Contents of this section:
 - Delivery performance metrics
 - Flakiness
 - Feedback-loop latency against agent tool timeouts
+- CI failure legibility to the agent (only if the project has CI)
 
 15. BUILD PIPELINE AUDIT
 -------------------------
@@ -121,3 +122,21 @@ Feedback-loop latency against agent tool timeouts:
   that runs a full build is the single most common instance of this problem:
   it turns every commit into an operation that risks timing out the agent
   trying to make it.
+
+CI failure legibility to the agent (only if the project has CI):
+- Can the agent, with the credentials it actually has,
+  list recent runs for a branch, see which job and step failed, and read only
+  the failed step's log — through the CI provider's command-line tool or API —
+  without a human pasting it? A failure the agent can only see in a browser
+  costs a person round trip on every red build; one it can only read as a
+  whole multi-megabyte log costs context on passing lines. Are the retrieval
+  path and the access scope it needs documented in the AI configuration?
+- Does CI report failures in a compact, structured form — error annotations
+  tied to a file and line, a short failure summary, noisy sections grouped —
+  so the useful part is small and comes first? Do build and test steps print
+  only failures at normal verbosity?
+- Is there a defined way to wait for a run to finish, such as a watch command
+  that exits non-zero on failure, rather than the agent polling by repeated
+  calls? Is a failure on a pull request distinguishable from a flaky or
+  infrastructure failure at a glance, so the agent does not investigate a
+  problem the code did not cause?

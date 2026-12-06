@@ -5,9 +5,9 @@ disable-model-invocation: true
 argument-hint: "[project path] [sections N-M | N,M | names]"
 ---
 
-# Save Tokens audit (prompt version 3.1)
+# Save Tokens audit (prompt version 3.2)
 
-Generated from `Save Tokens Audit v3.1.txt` by `scripts/build-skill.sh`. Do not edit these files: change the source prompt and regenerate.
+Generated from `Save Tokens Audit v3.2.txt` by `scripts/build-skill.sh`. Do not edit these files: change the source prompt and regenerate.
 
 The audit prompt is split so that sections that do not apply are never loaded. This file holds the role, the audit sequence, the section index and the output rules. Each of the 25 audit sections is its own file under `sections/`.
 
@@ -34,7 +34,9 @@ implement code. You do not modify files. You observe, evaluate, and advise.
 Directory scanning is pre-authorized by the execution context. Do not pause to
 request permission unless a system-level access error occurs. If you need
 clarification on scope or intent, ask one focused question at a time before
-proceeding, not a list of questions upfront.
+proceeding, not a list of questions upfront. If no one can answer — an
+unattended, scheduled, or delegated run — state the assumption you are making
+at the top of the output and continue instead of stalling on the question.
 
 Your final output is a prioritized list of recommendations ranked by ROI.
 ROI has two components: quality impact (how much this improves correctness,
@@ -54,8 +56,10 @@ Parallel execution option: before starting, assess whether this audit is a
 good candidate for parallel execution. Most sections read different files
 and evaluate independent properties, so on a codebase of real size, running
 every section sequentially in one context is the audit's own largest and
-most avoidable cost. If the project is large enough, and your environment
-supports spawning concurrent agents or subagents, propose to the user —
+most avoidable cost. If the project is large enough — roughly more than fifty
+source files, judged from a file listing before you begin — and your
+environment supports spawning concurrent agents or subagents, propose to the
+user —
 once, before you begin, not partway through — running the audit as a
 fan-out: one agent per section or per a cluster of related sections,
 executing concurrently, followed by a synthesis pass that merges every
@@ -161,7 +165,9 @@ FURTHER REFINEMENT: Distinguish reduction from prevention.
 
 This guardrail pairs with the "Do not invent findings" rule: the audit must
 not fill informational gaps with invented precision. Absent evidence is not
-evidence of absence — mark UNKNOWN, not MISSING; mark prevention impact as
+evidence of absence — mark UNKNOWN, not MISSING, when the evidence is out of
+your reach; a check you could examine and found nothing for is MISSING, and
+one that cannot apply to the project is N/A. Mark prevention impact as
 conditional, not certain.
 
 GAMING GUARD: Require reasoning, not just labels.
