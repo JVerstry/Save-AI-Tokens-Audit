@@ -7,7 +7,7 @@ are fixes to defects found while testing the v3.1 skill, six are new checks
 from the queue studies. v3.2 was committed once (57fc835) with five of the
 blocks and extended in place before being pushed or tagged, at the
 maintainer's request; the remaining three blocks (C57, C60, C61) are in the
-follow-up commit.
+follow-up commit (a81980e).
 
 ## ROLE & CONSTRAINTS and AUDIT SEQUENCE
 
@@ -82,13 +82,39 @@ follow-up commit.
 
 ## Delivery
 
-The generated skill was regenerated from this version (`SKILL.md`, and the
-section files for sections 1, 15, 16 and 19 changed). `scripts/skill-src/`
+The generated skill was regenerated from this version: `SKILL.md` and the
+section files for sections 1, 15, 16 and 19 changed. In `scripts/skill-src/`,
+`head.md` step 3 now names the five verdict values and says to use them for
+the sections that were read even when section 1 is out of scope. `triggers.txt`
 needed no change: no section was added.
+
+Also in this release, outside the prompt text: `scripts/hooks/pre-commit`
+refuses a commit when the skill is stale or has unstaged changes (enable per
+clone with `git config core.hooksPath scripts/hooks`; documented in
+`CLAUDE.md`), and `.gitattributes` keeps LF endings for the hook and scripts.
+
+## Testing
+
+Test agents acted as the skill, read-only, on SaveTokens and on a second
+project, and reported the sections opened, the evidence per section and any
+ambiguity. They found four wording defects in the new text (inverted polarity
+in "Prompt cache design", a CI check conditional only in its heading, an
+undefined "another schema", an unclear migrations condition); all four are
+fixed in this version. `scripts/build-skill.sh --check` passes.
+
+Not tested: the schema-derived types and query-count checks have never run on
+a project with a database or ORM, and no agent pass was run on the final text
+after the in-place extension (the fixes were verified by reading and by the
+build check). Both checks are written with "only if" conditions, so the
+failure mode is a skipped check, not a wrong verdict. The installed copy in
+`~/.claude/skills/` is not drift-checked.
 
 ## Candidates not integrated
 
 C59 (pull request description discipline) is Rejected: its evidence is
 correlational only and it adds little beyond the existing changelog and
-commit-convention checks. Nothing else is open in
+commit-convention checks. C62 (review each agent definition for fit as a
+subagent, with C63 folded in) is Selected but not written into the prompt; it
+is the candidate for v3.3. Every other candidate is Processed or Rejected;
+check with `grep -c '\*\*Status\*\*: Selected'` in
 `work-in-progress/TopicCandidates.md`.
