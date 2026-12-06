@@ -6,6 +6,7 @@ Contents of this section:
 - Pre-commit gate
 - Commit message convention
 - API contract validation
+- Schema-derived types and clients
 - Diff review gate for AI-generated changes
 - Delivery performance metrics
 - Flakiness
@@ -75,6 +76,30 @@ API contract validation:
   drift), current (not describing a previous API version), and accessible to
   consumers.
 
+Schema-derived types and clients:
+- For projects with a database schema, or another formal schema that code is
+  generated from or must match (an ORM model, a protobuf or GraphQL
+  definition), are the data-access types, query types, or clients derived
+  from the schema or migrations by a generator, rather than maintained by
+  hand? Hand-written types drift from the real schema, and the agent then
+  reads stale types and guesses column or field names; the mistake surfaces
+  at runtime or in review and costs a correction session.
+- Does one documented command regenerate them, wired into installation or
+  build so a fresh checkout is never stale? If the generated output is
+  committed, does CI regenerate it and fail on any difference from the
+  committed files, new untracked files included — through the generator's own
+  check mode where it has one, or by regenerating and comparing? If it is not
+  committed, is it guaranteed to exist before type-checking and tests run?
+- Does the AI configuration say that generated files are never edited by hand,
+  and name the regenerate command? Are generated files marked as such, so the
+  agent does not spend context reading them or edit output that the next
+  regeneration overwrites?
+- Does a schema or migration change arrive in the same change as its
+  regenerated types, and does the diff review gate flag one without the other?
+  If the project uses migrations and the tool offers it, does CI check that the
+  schema definition and the migration history agree, and that migrations from
+  parallel branches do not conflict?
+
 Diff review gate for AI-generated changes:
 - Is every diff produced by an AI agent reviewed before it is staged or
   committed — specifically checked for: modifications to files outside the
@@ -124,10 +149,10 @@ Feedback-loop latency against agent tool timeouts:
   trying to make it.
 
 CI failure legibility to the agent (only if the project has CI):
-- Can the agent, with the credentials it actually has,
-  list recent runs for a branch, see which job and step failed, and read only
-  the failed step's log — through the CI provider's command-line tool or API —
-  without a human pasting it? A failure the agent can only see in a browser
+- Can the agent, with the credentials it actually has, list recent runs for a
+  branch, see which job and step failed, and read only the failed step's log —
+  through the CI provider's command-line tool or API — without a human pasting
+  it? A failure the agent can only see in a browser
   costs a person round trip on every red build; one it can only read as a
   whole multi-megabyte log costs context on passing lines. Are the retrieval
   path and the access scope it needs documented in the AI configuration?

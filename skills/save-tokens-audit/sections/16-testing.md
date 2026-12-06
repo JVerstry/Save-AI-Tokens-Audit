@@ -4,7 +4,9 @@ Contents of this section:
 - Build verification tests
 - End-to-end tests
 - Snapshot and approval tests
+- Characterization tests before refactoring
 - Regression tests
+- Query-count detection
 - Pipeline repair behaviour
 - AI-generated tests
 - Coverage
@@ -59,6 +61,24 @@ Snapshot and approval tests:
   whether a snapshot review workflow exists (who reviews diffs, when approved
   files are updated, and how AI-generated snapshot approvals are handled).
 
+Characterization tests before refactoring:
+- Is there a rule that, before an AI-assisted refactor of code with weak or
+  missing tests, the agent first runs or writes tests that record the current
+  outputs of the code it will touch — edge cases and apparent bugs included —
+  commits them before changing production code, and reruns them unchanged
+  after the refactor, so a change in behaviour is detected rather than assumed
+  absent? Passing the existing suite alone is not evidence that behaviour was
+  preserved: a refactor can change behaviour the suite never checked.
+- Are these pinning tests kept apart from specification tests, since they
+  record what the code does rather than what it should do? Are
+  non-deterministic values such as timestamps and identifiers frozen or
+  masked? Does a failing pin mean stopping to ask, not updating the baseline,
+  consistent with the "tests are the spec" principle under Pipeline repair
+  behaviour?
+- Is the refactor taken in small increments, with the pins rerun after each,
+  and does the project list modules that are both untested and frequently
+  changed, so an agent knows to pin behaviour before touching them?
+
 Regression tests:
 - Every confirmed bug fix is accompanied by a coded test that reproduces the
   original failure. This test must fail before the fix and pass after.
@@ -66,6 +86,16 @@ Regression tests:
   local pipeline and run only against the live deployment URL. Tests in this
   suite are expected to fail before deployment; leaving them failing visibly
   preserves the gap as an explicit signal.
+
+Query-count detection:
+- If the project uses an ORM or another layer that loads related data lazily,
+  can it detect N+1 queries — one query per row of a loaded list — before
+  production: query-count assertions in tests, a mode that raises or logs on
+  lazy loading, or a development-time detector? The pattern is invisible on a
+  small development dataset and passes functional tests, so it reaches
+  production and is paid for in latency, database cost, and a rework session
+  to find it. Does the normal test command run the check, so the agent meets
+  it without being asked?
 
 Pipeline repair behaviour:
 - When a test fails during pipeline execution, the correct response is to fix

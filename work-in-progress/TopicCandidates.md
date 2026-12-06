@@ -34,23 +34,23 @@ section (Agent Skills Audit) plus the parallel-execution preamble option,
 archive/Delta v2.1 from v2.0.md and archive/Delta v2.2 from v2.1.md.
 
 Text is deliberately plain ASCII. Working file: Save Tokens Audit v3.2.txt
-(1927 lines, 25 sections). v3.0 (committed, now archived) added sections 3-5
+(1979 lines, 25 sections). v3.0 (committed, now archived) added sections 3-5
 (Agent Delegation & Orchestration, Agent Architecture Principles, Agent
 Platform Governance) over v2.2; v3.1 has the same text as v3.0 and adds the
-generated skill (see archive/Delta v3.1 from v3.0.md); v3.2 adds five blocks
+generated skill (see archive/Delta v3.1 from v3.0.md); v3.2 adds eight blocks
 (see archive/Delta v3.2 from v3.1.md) without adding, removing or renumbering
 a section, so the "Processed" citations of v3.0 and v3.1 below still point at
-the right text and section numbers. The candidates below are Processed or
-Rejected, except C57, C59, C60 and C61 (To investigate). Do not add further
+the right text and section numbers. Every candidate below is Processed or
+Rejected (C59 and six earlier ones). Do not add further
 content to v2.1.txt, v2.2.txt, v3.0.txt or v3.1.txt; all are closed and match
 their commits/archive state.
 
 ## Index
 
 Quick status check without scanning the whole file: as of the last update,
-C57, C59, C60 and C61 are To investigate and every other candidate is
-Processed or Rejected - nothing is Selected or Undecided. If that has
-changed, this line is stale; trust
+every candidate is Processed or Rejected (C59 and six earlier ones),
+nothing is Undecided, Selected or To investigate.
+If that has changed, this line is stale; trust
 `grep -c '\*\*Status\*\*: Selected'` over this paragraph.
 
 | Range | Source / theme | Landed in |
@@ -65,7 +65,8 @@ changed, this line is stale; trust
 | C44-C51 | Skills best practices, cross-vendor (official docs) | v2.2, section 2 |
 | C52-C53 | Findings from testing the v3.1 skill (own runs) | v3.2, AUDIT SEQUENCE preamble, ROLE & CONSTRAINTS, section 1 |
 | C54-C56, C58 | Queue studies T7 (caching) and T2 (CI legibility) (vendor docs) | v3.2, sections 1, 15 and 19 |
-| C57, C59-C61 | Queue studies T1, T3, T4, T6 (weak or partly unverified evidence) | To investigate |
+| C57, C60, C61 | Queue studies T1, T4, T6 (C57 after an evidence study; C60 after a tool-claim check; C61 N+1 only) | v3.2, sections 15 and 16 |
+| C59 | Queue study T3 (PR descriptions) | Rejected (correlational evidence only) |
 
 Jump to any candidate with a direct search for its heading, e.g. `## C27.`.
 
@@ -1912,7 +1913,7 @@ UNVERIFIED against the live page.
 
 ## C57. Characterization tests before refactoring
 
-- **Status**: To investigate - weak evidence (practice, not a measured effect); settle whether a pinning-before-refactor rule earns its lines
+- **Status**: Processed - written into Save Tokens Audit v3.2.txt (see archive/Delta v3.2 from v3.1.md), section 16, Testing Audit (Characterization tests before refactoring)
 - **Section**: TESTING AUDIT (new subsection between "Snapshot and approval
   tests" and "Regression tests"); one cross-reference line in AI CONFIGURATION
   AUDIT, Impact analysis; the untested-hot-spot question below could instead
@@ -1958,9 +1959,22 @@ tests: that follows a bug, this precedes a change. Keep it as a short
 insertion. Evidence is weak: no primary source shows that skipping a pinning
 step causes rework. The cited sources are practice and guidance, and the one
 quantitative study covers single-shot LLM refactoring and does not test
-characterization tests as a remedy. UNVERIFIED: the book text of Working
-Effectively with Legacy Code (the "legacy code is code without tests"
-definition); the Feathers quotations came through a summarising fetch tool.
+characterization tests as a remedy. Evidence study of 2026-12-06 (primary
+sources): CONFIRMED Feathers' method (record actual output, keep the test even
+if it looks like a bug), https://michaelfeathers.silvrback.com/characterization-testing ;
+Fowler says self-testing code makes refactoring safe, not that it is required
+(https://martinfowler.com/bliki/SelfTestingCode.html) ; Dristi and Dwyer
+(arXiv 2602.15761) found 18.6-35.1% non-equivalent refactorings across six
+models on Python function-level benchmarks, with 21.65% of them passing the
+existing tests, detected by differential fuzzing, and they test no pinning
+remedy ; one uncontrolled case study (arXiv 2604.03135) reports reduced
+regression risk. NOT FOUND in any primary source: Feathers' "legacy code is
+code without tests" wording (book pages returned 403), any controlled evidence
+that pinning first reduces AI-refactor regressions, and any Anthropic or
+ThoughtWorks recommendation of characterization tests before AI refactors.
+The prompt text is therefore practice guidance without a measured-effect
+claim, and says that passing the existing suite is not proof that behaviour
+was preserved.
 
 ---
 
@@ -2016,7 +2030,7 @@ workflow commands page should not be quoted as numbers in the prompt.
 
 ## C59. Pull request description discipline
 
-- **Status**: To investigate - evidence is correlational only; settle whether it earns lines beyond the changelog bullet
+- **Status**: Rejected - decided 2026-12-06: evidence is correlational only, there is no token-cost data, and it adds little beyond the existing changelog and commit-convention checks
 - **Section**: GOVERNANCE AND MAINTAINABILITY AUDIT (a bullet next to the
   changelog bullet); one clause in the BUILD PIPELINE AUDIT "Diff review gate
   for AI-generated changes"
@@ -2067,7 +2081,7 @@ feedback wanted" element as "what kind of review is wanted".
 
 ## C60. Schema-derived types and clients: generated, committed state verified
 
-- **Status**: To investigate - several tool claims unverified (sqlc diff exit code, Prisma committing advice, kysely-codegen --verify)
+- **Status**: Processed - written into Save Tokens Audit v3.2.txt (see archive/Delta v3.2 from v3.1.md), section 15, Build Pipeline Audit (Schema-derived types and clients)
 - **Section**: BUILD PIPELINE AUDIT (new subsection next to "API contract
   validation"); one cross-reference line in DATA MIGRATION & SEEDING AUDIT
 - **Source**: queue study T4 (2026-12-06). sqlc CI/CD guide,
@@ -2112,20 +2126,29 @@ migrations checks, which stop short of derived types. Distinct from the
 derived navigation documents bullet in the code style and maintainability
 text, which is for orientation. Keep the prompt tool-neutral ("regenerate and
 fail on any difference"); check flags are per tool. Skip for projects with no
-database or no generator. UNVERIFIED: the "agent guesses names" part of the
-Leak is reasoning, not a sourced finding; whether `sqlc diff` sets a failing
-exit code; whether Prisma advises committing the generated client; what
-kysely-codegen --verify checks; whether openapi-generator itself has a drift
-check. The `git diff --exit-code` pattern rests on project workflows and a
-practitioner post, not vendor docs. The Drizzle check is described by the
-page for multi-developer branch conflicts; running it in CI is the study's
-inference.
+database or no generator. Verification of 2026-12-06
+against primary sources: CONFIRMED that sqlc diff, kysely-codegen --verify and
+openapi-typescript --check exist to check that generated output is up to
+date, and that `prisma migrate diff --exit-code` returns 0 (empty), 1 (error)
+or 2 (changes), comparing a schema, a migrations directory or a database (it
+does not check the generated client). Prisma advises running generate on
+postinstall or before the production build. NOT in any doc, so not to be
+stated: that sqlc diff exits non-zero (only its source does), that Prisma
+says to commit or not to commit the generated client, that kysely-codegen
+--verify exits non-zero (its source throws; the exit code is an inference),
+that OpenAPI Generator has a verify flag (none found), and that any vendor
+recommends `git diff --exit-code` after regeneration (practitioner sources
+only, such as thoughtbot). Still UNVERIFIED: the "agent guesses names" part of
+the Leak is reasoning, not a sourced finding; and the Drizzle check is
+described by its page for multi-developer branch conflicts, so running it in
+CI is the study's inference. The wording to integrate is therefore the
+tool-neutral check plus the documented tool flags only as examples.
 
 ---
 
 ## C61. Query-count and memory-growth detection (N+1 queries, memory leaks)
 
-- **Status**: To investigate - shrink to N+1 only, or reject; leak detection alone does not justify a candidate
+- **Status**: Processed - written into Save Tokens Audit v3.2.txt (see archive/Delta v3.2 from v3.1.md), section 16, Testing Audit (Query-count detection, N+1 only)
 - **Section**: TESTING AUDIT (query-count check) with an optional clause under
   OBSERVABILITY AUDIT or PERFORMANCE AUDIT
 - **Source**: queue study T6 (2026-12-06). Django, testing tools

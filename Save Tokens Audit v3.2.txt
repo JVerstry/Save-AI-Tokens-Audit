@@ -1288,6 +1288,30 @@ API contract validation:
   drift), current (not describing a previous API version), and accessible to
   consumers.
 
+Schema-derived types and clients:
+- For projects with a database schema, or another formal schema that code is
+  generated from or must match (an ORM model, a protobuf or GraphQL
+  definition), are the data-access types, query types, or clients derived
+  from the schema or migrations by a generator, rather than maintained by
+  hand? Hand-written types drift from the real schema, and the agent then
+  reads stale types and guesses column or field names; the mistake surfaces
+  at runtime or in review and costs a correction session.
+- Does one documented command regenerate them, wired into installation or
+  build so a fresh checkout is never stale? If the generated output is
+  committed, does CI regenerate it and fail on any difference from the
+  committed files, new untracked files included — through the generator's own
+  check mode where it has one, or by regenerating and comparing? If it is not
+  committed, is it guaranteed to exist before type-checking and tests run?
+- Does the AI configuration say that generated files are never edited by hand,
+  and name the regenerate command? Are generated files marked as such, so the
+  agent does not spend context reading them or edit output that the next
+  regeneration overwrites?
+- Does a schema or migration change arrive in the same change as its
+  regenerated types, and does the diff review gate flag one without the other?
+  If the project uses migrations and the tool offers it, does CI check that the
+  schema definition and the migration history agree, and that migrations from
+  parallel branches do not conflict?
+
 Diff review gate for AI-generated changes:
 - Is every diff produced by an AI agent reviewed before it is staged or
   committed — specifically checked for: modifications to files outside the
@@ -1337,10 +1361,10 @@ Feedback-loop latency against agent tool timeouts:
   trying to make it.
 
 CI failure legibility to the agent (only if the project has CI):
-- Can the agent, with the credentials it actually has,
-  list recent runs for a branch, see which job and step failed, and read only
-  the failed step's log — through the CI provider's command-line tool or API —
-  without a human pasting it? A failure the agent can only see in a browser
+- Can the agent, with the credentials it actually has, list recent runs for a
+  branch, see which job and step failed, and read only the failed step's log —
+  through the CI provider's command-line tool or API — without a human pasting
+  it? A failure the agent can only see in a browser
   costs a person round trip on every red build; one it can only read as a
   whole multi-megabyte log costs context on passing lines. Are the retrieval
   path and the access scope it needs documented in the AI configuration?
@@ -1404,6 +1428,24 @@ Snapshot and approval tests:
   whether a snapshot review workflow exists (who reviews diffs, when approved
   files are updated, and how AI-generated snapshot approvals are handled).
 
+Characterization tests before refactoring:
+- Is there a rule that, before an AI-assisted refactor of code with weak or
+  missing tests, the agent first runs or writes tests that record the current
+  outputs of the code it will touch — edge cases and apparent bugs included —
+  commits them before changing production code, and reruns them unchanged
+  after the refactor, so a change in behaviour is detected rather than assumed
+  absent? Passing the existing suite alone is not evidence that behaviour was
+  preserved: a refactor can change behaviour the suite never checked.
+- Are these pinning tests kept apart from specification tests, since they
+  record what the code does rather than what it should do? Are
+  non-deterministic values such as timestamps and identifiers frozen or
+  masked? Does a failing pin mean stopping to ask, not updating the baseline,
+  consistent with the "tests are the spec" principle under Pipeline repair
+  behaviour?
+- Is the refactor taken in small increments, with the pins rerun after each,
+  and does the project list modules that are both untested and frequently
+  changed, so an agent knows to pin behaviour before touching them?
+
 Regression tests:
 - Every confirmed bug fix is accompanied by a coded test that reproduces the
   original failure. This test must fail before the fix and pass after.
@@ -1411,6 +1453,16 @@ Regression tests:
   local pipeline and run only against the live deployment URL. Tests in this
   suite are expected to fail before deployment; leaving them failing visibly
   preserves the gap as an explicit signal.
+
+Query-count detection:
+- If the project uses an ORM or another layer that loads related data lazily,
+  can it detect N+1 queries — one query per row of a loaded list — before
+  production: query-count assertions in tests, a mode that raises or logs on
+  lazy loading, or a development-time detector? The pattern is invisible on a
+  small development dataset and passes functional tests, so it reaches
+  production and is paid for in latency, database cost, and a rework session
+  to find it. Does the normal test command run the check, so the agent meets
+  it without being asked?
 
 Pipeline repair behaviour:
 - When a test fails during pipeline execution, the correct response is to fix
